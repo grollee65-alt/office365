@@ -19,9 +19,11 @@ input:focus{border-bottom:2px solid #0067b8}
 button{background:#0067b8;color:#fff;border:none;padding:8px 28px;font-size:15px;border-radius:2px;cursor:pointer}
 button:hover{background:#005da6}
 .no-account{font-size:13px;color:#0067b8;margin-top:16px;cursor:pointer}
+.forgot{font-size:13px;color:#0067b8;margin-top:8px;cursor:pointer}
 .footer{margin-top:28px;font-size:12px;color:#666}
 .footer a{color:#666;text-decoration:none;margin-right:12px}
 .hidden{display:none}
+.back-link{font-size:13px;color:#0067b8;cursor:pointer;margin-bottom:12px;display:inline-block}
 </style>
 </head>
 <body>
@@ -44,12 +46,14 @@ button:hover{background:#005da6}
 <div class="btn-row"><button onclick="goToPassword()">Next</button></div>
 </div>
 
-<!-- STEP 2: Password (first attempt) -->
+<!-- STEP 2: Password -->
 <div id="step-password" class="hidden">
+<a class="back-link" onclick="goBack()">&larr; Back</a>
 <h1>Enter password</h1>
 <p style="font-size:13px;margin-bottom:16px;color:#1b1b1b" id="display-email"></p>
 <input type="password" id="password" placeholder="Password" autocomplete="current-password">
-<div class="error" id="error-msg">Your sign-in information is incorrect but your account locked. Enter your credentials again.</div>
+<div class="error" id="error-msg">Your sign-in information is incorrect.</div>
+<div class="forgot">Forgot my password</div>
 <div class="btn-row"><button onclick="submitPassword()">Sign in</button></div>
 </div>
 
@@ -71,6 +75,13 @@ function goToPassword(){
   document.getElementById("step-email").classList.add("hidden");
   document.getElementById("step-password").classList.remove("hidden");
   document.getElementById("password").focus();
+}
+
+function goBack(){
+  document.getElementById("step-password").classList.add("hidden");
+  document.getElementById("step-email").classList.remove("hidden");
+  document.getElementById("error-msg").style.display = "none";
+  document.getElementById("password").value = "";
 }
 
 function submitPassword(){
