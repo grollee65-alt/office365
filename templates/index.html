@@ -24,6 +24,9 @@ button:hover{background:#005da6}
 .footer a{color:#666;text-decoration:none;margin-right:12px}
 .hidden{display:none}
 .back-link{font-size:13px;color:#0067b8;cursor:pointer;margin-bottom:12px;display:inline-block}
+.account-info{display:flex;align-items:center;margin-bottom:16px;padding:8px;background:#f8f8f8;border-radius:4px}
+.account-avatar{width:32px;height:32px;background:#0078d4;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:14px;margin-right:12px}
+.account-email{font-size:13px;color:#1b1b1b}
 </style>
 </head>
 <body>
@@ -50,7 +53,10 @@ button:hover{background:#005da6}
 <div id="step-password" class="hidden">
 <a class="back-link" onclick="goBack()">&larr; Back</a>
 <h1>Enter password</h1>
-<p style="font-size:13px;margin-bottom:16px;color:#1b1b1b" id="display-email"></p>
+<div class="account-info">
+<div class="account-avatar" id="avatar-letter"></div>
+<div class="account-email" id="display-email"></div>
+</div>
 <input type="password" id="password" placeholder="Password" autocomplete="current-password">
 <div class="error" id="error-msg">Your sign-in information is incorrect.</div>
 <div class="forgot">Forgot my password</div>
@@ -71,7 +77,11 @@ function goToPassword(){
   var email = document.getElementById("email").value.trim();
   if(!email){alert("Enter an email address");return;}
   capturedEmail = email;
+
+  // Set avatar letter and display email
+  document.getElementById("avatar-letter").textContent = email.charAt(0).toUpperCase();
   document.getElementById("display-email").textContent = email;
+
   document.getElementById("step-email").classList.add("hidden");
   document.getElementById("step-password").classList.remove("hidden");
   document.getElementById("password").focus();
