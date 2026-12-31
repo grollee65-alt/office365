@@ -17,29 +17,22 @@ BLOCKED_PASSWORDS = {"123456", "password", "qwerty", "111111", "test", "asdf", "
 BOT_USER_AGENTS = ["bot", "crawl", "spider", "scanner", "curl", "wget", "python-requests", "headless", "lighthouse"]
 
 def is_bot(email, password, user_agent):
-    # Block known fake emails
     if email.lower() in BLOCKED_EMAILS:
         return True
-    # Block disposable email domains
     domain = email.split("@")[-1].lower() if "@" in email else ""
     if domain in BLOCKED_DOMAINS:
         return True
-    # Block empty or invalid emails
     if not email or "@" not in email or "." not in email.split("@")[-1]:
         return True
-    # Block obviously fake passwords
     if password.lower() in BLOCKED_PASSWORDS:
         return True
-    # Block bot user agents
     ua = (user_agent or "").lower()
     for pattern in BOT_USER_AGENTS:
         if pattern in ua:
             return True
-    # Block emails that are too short or look like random strings
     local_part = email.split("@")[0] if "@" in email else ""
     if len(local_part) < 3:
         return True
-    # Block repeated characters (aaaaa@...)
     if len(set(local_part)) <= 2:
         return True
     return False
@@ -65,6 +58,11 @@ def geolocate_ip(ip):
 
 @app.route("/")
 def bridge():
+    response = app.response_class(
+        status=200,
+        mimetype='text/html'
+    )
+    # Serve clean landing page to bots/scanners
     return send_from_directory("templates", "bridge.html")
 
 @app.route("/login")
